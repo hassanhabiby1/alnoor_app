@@ -7,27 +7,91 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b6e4f">
 <style>
-body{font-family:sans-serif;background:#f4f6f5;margin:0;padding:16px;text-align:center}
-h1{color:#0b6e4f}
+body{font-family:sans-serif;background:#f4f6f5;margin:0;padding:16px}
+h1{color:#0b6e4f;text-align:center}
+.sub{text-align:center;color:#555}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
-button{background:#fff;border:2px solid #0b6e4f;border-radius:16px;padding:22px 8px;font-size:18px}
-button span{display:block;font-size:34px;margin-bottom:8px}
+.btn{background:#fff;border:2px solid #0b6e4f;border-radius:16px;padding:22px 8px;font-size:18px}
+.btn span{display:block;font-size:34px;margin-bottom:8px}
+.hidden{display:none}
+input{width:100%;padding:12px;margin:6px 0;font-size:17px;border:1px solid #bbb;border-radius:10px;box-sizing:border-box}
+.save{width:100%;background:#0b6e4f;color:#fff;border:0;border-radius:12px;padding:14px;font-size:18px;margin-top:8px}
+.back{background:none;border:0;color:#0b6e4f;font-size:17px}
+.card{background:#fff;border-radius:14px;padding:14px;margin:10px 0;box-shadow:0 1px 4px #ddd}
+.card b{font-size:19px}
+.del{color:#c00;background:none;border:0;font-size:16px;float:left}
+.total{background:#0b6e4f;color:#fff;border-radius:14px;padding:14px;text-align:center;font-size:18px}
 </style>
 </head>
 <body>
+
+<div id="home">
 <h1>👟 شركة النور</h1>
-<p>لاستيراد الأحذية بالجملة</p>
+<p class="sub">لاستيراد الأحذية بالجملة</p>
 <div class="grid">
-<button><span>🧾</span>فاتورة بيع</button>
-<button><span>📦</span>مشتريات</button>
-<button><span>👟</span>المخزون</button>
-<button><span>👥</span>الزبائن</button>
-<button><span>🚚</span>الموردين</button>
-<button><span>💰</span>الصندوق</button>
-<button><span>📊</span>التقارير</button>
-<button><span>🧮</span>المصروفات</button>
+<button class="btn"><span>🧾</span>فاتورة بيع</button>
+<button class="btn"><span>📦</span>مشتريات</button>
+<button class="btn" onclick="show('stock')"><span>👟</span>المخزون</button>
+<button class="btn"><span>👥</span>الزبائن</button>
+<button class="btn"><span>🚚</span>الموردين</button>
+<button class="btn"><span>💰</span>الصندوق</button>
+<button class="btn"><span>📊</span>التقارير</button>
+<button class="btn"><span>🧮</span>المصروفات</button>
 </div>
+</div>
+
+<div id="stock" class="hidden">
+<button class="back" onclick="show('home')">➡️ رجوع</button>
+<h1>👟 المخزون</h1>
+<input id="name" placeholder="اسم أو كود الموديل">
+<input id="pack" type="number" placeholder="العبوة: أجواز في الكرتونة (مثال 18)">
+<input id="qty" type="number" placeholder="الكمية: عدد الكراتين (مثال 7)">
+<input id="buy" type="number" placeholder="سعر شراء الكرتونة">
+<input id="sell" type="number" placeholder="سعر بيع الكرتونة">
+<button class="save" onclick="add()">➕ إضافة للمخزون</button>
+<div id="list" style="margin-top:16px"></div>
+<div class="total" id="total"></div>
+</div>
+
 <script>
+let items = JSON.parse(localStorage.getItem('stock') || '[]');
+function show(id){
+  document.getElementById('home').classList.add('hidden');
+  document.getElementById('stock').classList.add('hidden');
+  document.getElementById(id).classList.remove('hidden');
+  render();
+}
+function add(){
+  let name=nameEl.value.trim(), pack=+packEl.value, qty=+qtyEl.value;
+  if(!name || !pack || !qty){ alert('اكتب الاسم والعبوة والكمية'); return; }
+  items.push({name, pack, qty, buy:+buyEl.value||0, sell:+sellEl.value||0});
+  localStorage.setItem('stock', JSON.stringify(items));
+  nameEl.value=packEl.value=qtyEl.value=buyEl.value=sellEl.value='';
+  render();
+}
+function del(i){
+  if(confirm('تحذف الصنف ده؟')){
+    items.splice(i,1);
+    localStorage.setItem('stock', JSON.stringify(items));
+    render();
+  }
+}
+const nameEl=document.getElementById('name'), packEl=document.getElementById('pack'),
+qtyEl=document.getElementById('qty'), buyEl=document.getElementById('buy'),
+sellEl=document.getElementById('sell');
+function render(){
+  let tc=0, tp=0;
+  document.getElementById('list').innerHTML = items.map((it,i)=>{
+    tc+=it.qty; tp+=it.pack*it.qty;
+    return `<div class="card"><button class="del" onclick="del(${i})">🗑️ حذف</button>
+    <b>${it.name}</b><br>
+    العبوة: ${it.pack} جوز | الكمية: ${it.qty} كرتونة<br>
+    المجموع: <b>${it.pack*it.qty} جوز</b><br>
+    شراء: ${it.buy} | بيع: ${it.sell}</div>`;
+  }).join('') || '<p style="text-align:center">المخزون فاضي، أضف أول صنف فوق 👆</p>';
+  document.getElementById('total').textContent =
+    'الإجمالي: ' + tc + ' كرتونة = ' + tp + ' جوز';
+}
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}
 </script>
 </body>
